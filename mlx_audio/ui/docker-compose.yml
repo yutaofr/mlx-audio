@@ -1,0 +1,11 @@
+version: '3'
+services:
+  webui-build:
+    build: .
+    volumes:
+      - .:/app
+      - /app/node_modules
+      - /app/.next
+    ports:
+      - "3000:3000"
+    command: sh -c "npm run build && npm start"

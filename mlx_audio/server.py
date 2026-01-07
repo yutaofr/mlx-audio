@@ -10,8 +10,10 @@ import asyncio
 import io
 import json
 import os
+import shutil
 import subprocess
 import time
+import uuid
 import webbrowser
 from dataclasses import asdict, is_dataclass
 from pathlib import Path
@@ -267,6 +269,50 @@ async def tts_speech(payload: SpeechRequest):
             "Content-Disposition": f"attachment; filename=speech.{payload.response_format}"
         },
     )
+
+
+
+@app.post("/v1/audio/upload_ref")
+async def upload_ref_audio(file: UploadFile = File(...)):
+    """
+    Uploads a reference audio file for voice cloning.
+    Returns the absolute path to the saved file.
+    """
+    upload_dir = Path("/tmp/mlx_audio_clones")
+    upload_dir.mkdir(parents=True, exist_ok=True)
+
+    # Generate a unique filename to avoid collisions
+    file_extension = Path(file.filename).suffix
+    unique_filename = f"{uuid.uuid4()}{file_extension}"
+    file_path = upload_dir / unique_filename
+
+    # Save the file
+    with file_path.open("wb") as buffer:
+        shutil.copyfileobj(file.file, buffer)
+
+    # Convert to 16kHz mono WAV for best model compatibility
+    try:
+        converted_filename = f"{uuid.uuid4()}.wav"
+        converted_path = upload_dir / converted_filename
+        
+        # ffmpeg -i input -ar 16000 -ac 1 -f wav output.wav
+        subprocess.run(
+            ["ffmpeg", "-y", "-i", str(file_path), "-ar", "16000", "-ac", "1", "-f", "wav", str(converted_path)],
+            check=True,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.PIPE
+        )
+        
+        # Clean up original file if conversion successful
+        try:
+            file_path.unlink()
+        except:
+            pass
+            
+        return {"ref_audio_path": str(converted_path.absolute())}
+    except Exception as e:
+        print(f"Format conversion failed (ffmpeg not found or error), using original: {e}")
+        return {"ref_audio_path": str(file_path.absolute())}
 
 
 @app.post("/v1/audio/transcriptions")

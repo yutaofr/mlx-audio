@@ -3,12 +3,13 @@
 import type React from "react"
 
 import { useState, useEffect } from "react"
-import { Bookmark, ChevronDown, Play } from "lucide-react"
+import { Bookmark, Play } from "lucide-react"
 
 type Voice = {
   id: string
   name: string
   language: string
+  languageCode: string
   gender: "Male" | "Female"
   age: string
   accent: string
@@ -22,6 +23,7 @@ const voices: Voice[] = [
     id: "trustworthy-man",
     name: "Trustworthy Man",
     language: "English",
+    languageCode: "en-us",
     gender: "Male",
     age: "Adult",
     accent: "Resonate",
@@ -32,6 +34,7 @@ const voices: Voice[] = [
     id: "expressive-narrator",
     name: "Expressive Narrator",
     language: "English",
+    languageCode: "en-gb",
     gender: "Male",
     age: "Adult",
     accent: "Audiobook",
@@ -41,6 +44,7 @@ const voices: Voice[] = [
     id: "radiant-girl",
     name: "Radiant Girl",
     language: "English",
+    languageCode: "en-us",
     gender: "Female",
     age: "Young Adult",
     accent: "Lively",
@@ -50,6 +54,7 @@ const voices: Voice[] = [
     id: "magnetic-voiced-male",
     name: "Magnetic-voiced Male",
     language: "English",
+    languageCode: "en-us",
     gender: "Male",
     age: "Adult",
     accent: "Ad",
@@ -59,6 +64,7 @@ const voices: Voice[] = [
     id: "compelling-lady",
     name: "Compelling Lady",
     language: "English",
+    languageCode: "en-gb",
     gender: "Female",
     age: "Adult",
     accent: "Broadcast",
@@ -68,6 +74,7 @@ const voices: Voice[] = [
     id: "aussie-bloke",
     name: "Aussie Bloke",
     language: "English",
+    languageCode: "en-au",
     gender: "Male",
     age: "Adult",
     accent: "Bright",
@@ -77,6 +84,7 @@ const voices: Voice[] = [
     id: "captivating-female",
     name: "Captivating Female",
     language: "English",
+    languageCode: "en-us",
     gender: "Female",
     age: "Adult",
     accent: "News Report",
@@ -86,6 +94,7 @@ const voices: Voice[] = [
     id: "upbeat-woman",
     name: "Upbeat Woman",
     language: "English",
+    languageCode: "en-us",
     gender: "Female",
     age: "Adult",
     accent: "Bright",
@@ -95,6 +104,7 @@ const voices: Voice[] = [
     id: "calm-woman",
     name: "Calm Woman",
     language: "English",
+    languageCode: "en-us",
     gender: "Female",
     age: "Adult",
     accent: "Audiobook",
@@ -104,6 +114,7 @@ const voices: Voice[] = [
     id: "upset-girl",
     name: "Upset Girl",
     language: "English",
+    languageCode: "en-gb",
     gender: "Female",
     age: "Young Adult",
     accent: "Sad",
@@ -113,10 +124,92 @@ const voices: Voice[] = [
     id: "gentle-voiced-man",
     name: "Gentle-voiced Man",
     language: "English",
+    languageCode: "en-us",
     gender: "Male",
     age: "Adult",
     accent: "Resonate",
     region: "EN-US (General)",
+  },
+  // Chinese Voices (Kokoro)
+  {
+    id: "zf_xiaobei",
+    name: "Xiaobei",
+    language: "Chinese",
+    languageCode: "zh",
+    gender: "Female",
+    age: "Young Adult",
+    accent: "Standard",
+    region: "CN-Mandarin",
+  },
+  {
+    id: "zf_xiaomi",
+    name: "Xiaomi",
+    language: "Chinese",
+    languageCode: "zh",
+    gender: "Female",
+    age: "Young Adult",
+    accent: "Sweet",
+    region: "CN-Mandarin",
+  },
+  {
+    id: "zf_xiaoxiao",
+    name: "Xiaoxiao",
+    language: "Chinese",
+    languageCode: "zh",
+    gender: "Female",
+    age: "Adult",
+    accent: "Professional",
+    region: "CN-Mandarin",
+  },
+  {
+    id: "zf_xiaoyi",
+    name: "Xiaoyi",
+    language: "Chinese",
+    languageCode: "zh",
+    gender: "Female",
+    age: "Adult",
+    accent: "Warm",
+    region: "CN-Mandarin",
+  },
+  {
+    id: "zm_yunjian",
+    name: "Yunjian",
+    language: "Chinese",
+    languageCode: "zh",
+    gender: "Male",
+    age: "Adult",
+    accent: "Steady",
+    region: "CN-Mandarin",
+  },
+  {
+    id: "zm_yunxi",
+    name: "Yunxi",
+    language: "Chinese",
+    languageCode: "zh",
+    gender: "Male",
+    age: "Young Adult",
+    accent: "Energetic",
+    region: "CN-Mandarin",
+  },
+  {
+    id: "zm_zhibin",
+    name: "Zhibin",
+    language: "Chinese",
+    languageCode: "zh",
+    gender: "Male",
+    age: "Adult",
+    accent: "Professional",
+    region: "CN-Mandarin",
+  },
+  {
+    id: "zm_zhihao",
+    name: "Zhihao",
+    language: "Chinese",
+    languageCode: "zh",
+    gender: "Male",
+    age: "Adult",
+    accent: "Deep",
+    region: "CN-Mandarin",
   },
 ]
 
@@ -125,26 +218,39 @@ interface VoiceLibraryProps {
   onSelectVoice?: (voice: string) => void
   hideFreeTrial?: boolean
   initialSelectedVoice?: string
+  currentLanguage?: string
 }
 
 export function VoiceLibrary({
   onClose,
   onSelectVoice,
-  hideFreeTrial = false,
   initialSelectedVoice,
+  currentLanguage,
 }: VoiceLibraryProps) {
-  const [activeTab, setActiveTab] = useState<"library" | "my-voices">("library")
   const [selectedVoice, setSelectedVoice] = useState(
     initialSelectedVoice
       ? voices.find((v) => v.name === initialSelectedVoice)?.id || "trustworthy-man"
       : "trustworthy-man",
   )
-  const [language, setLanguage] = useState("")
-  const [accent, setAccent] = useState("")
-  const [gender, setGender] = useState("")
-  const [age, setAge] = useState("")
+  // Removed unused state variables to fix lint errors
   const [bookmarkedVoices, setBookmarkedVoices] = useState<string[]>([])
-  const [isCloneModalOpen, setIsCloneModalOpen] = useState(false)
+
+  // Filter voices based on currentLanguage prop
+  const filteredVoices = voices.filter(voice => {
+    // If currentLanguage is provided, filter by it
+    if (currentLanguage) {
+      if (currentLanguage === "zh") {
+        if (voice.languageCode !== "zh") return false
+      } else if (currentLanguage.startsWith("en")) {
+        // Show all English voices for any English variant
+        if (!voice.languageCode?.startsWith("en")) return false
+      } else {
+         // Exact match for other languages
+         if (voice.languageCode !== currentLanguage) return false
+      }
+    }
+    return true
+  })
 
   useEffect(() => {
     if (initialSelectedVoice) {
@@ -169,6 +275,15 @@ export function VoiceLibrary({
       "calm-woman": "bg-gradient-to-br from-indigo-400 to-purple-500",
       "upset-girl": "bg-gradient-to-br from-rose-300 to-pink-500",
       "gentle-voiced-man": "bg-gradient-to-br from-cyan-400 to-blue-500",
+      // Chinese voices gradients
+      "zf_xiaobei": "bg-gradient-to-br from-pink-400 to-rose-400",
+      "zf_xiaomi": "bg-gradient-to-br from-pink-300 to-purple-400",
+      "zf_xiaoxiao": "bg-gradient-to-br from-purple-400 to-indigo-500",
+      "zf_xiaoyi": "bg-gradient-to-br from-rose-300 to-orange-300",
+      "zm_yunjian": "bg-gradient-to-br from-blue-400 to-indigo-600",
+      "zm_yunxi": "bg-gradient-to-br from-cyan-400 to-blue-500",
+      "zm_zhibin": "bg-gradient-to-br from-slate-400 to-slate-600",
+      "zm_zhihao": "bg-gradient-to-br from-gray-500 to-gray-700",
     }
 
     // Return the gradient class or a default gradient if not found
@@ -216,9 +331,7 @@ export function VoiceLibrary({
     console.log(`Voice selected: ${voiceName}`)
   }
 
-  const handleCreateVoice = () => {
-    setIsCloneModalOpen(true)
-  }
+
 
   return (
     <div
@@ -230,8 +343,7 @@ export function VoiceLibrary({
 
       <div className="overflow-y-auto">
         <div className="space-y-2">
-          {activeTab === "library" ? (
-            voices.map((voice) => (
+            {filteredVoices.map((voice) => (
               <div
                 key={voice.id}
                 className="flex items-center justify-between border border-gray-200 dark:border-gray-700 rounded-md p-2 hover:bg-gray-50 dark:hover:bg-gray-800 cursor-pointer"
@@ -284,17 +396,7 @@ export function VoiceLibrary({
                 </div>
               </div>
             ))
-          ) : (
-            <div className="py-8 text-center text-sm text-gray-500 dark:text-gray-400">
-              <p>You haven't created any custom voices yet.</p>
-              <button
-                className="mt-4 rounded-md bg-sky-500 dark:bg-sky-600 px-4 py-2 text-sm text-white hover:bg-sky-600 dark:hover:bg-sky-700"
-                onClick={handleCreateVoice}
-              >
-                Create Your First Voice
-              </button>
-            </div>
-          )}
+             }
         </div>
       </div>
 

@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { Home, Volume2, Users, FileAudio, Layers, FileText } from "lucide-react"
+import { FileAudio, FileText } from "lucide-react"
 
 interface SidebarProps {
   activePage?: "home" | "text-to-speech" | "speech-to-speech" | "voices" | "studio" | "speech-to-text"

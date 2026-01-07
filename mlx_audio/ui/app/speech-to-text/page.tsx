@@ -28,8 +28,7 @@ export default function SpeechToTextPage() {
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [isDragging, setIsDragging] = useState(false)
 
-  // New state for stored transcriptions
-  const [storedTranscriptions, setStoredTranscriptions] = useState<{ id: string; data: any }[]>([])
+
 
   // Function to load transcriptions from localStorage
   const loadStoredTranscriptions = () => {
@@ -37,6 +36,7 @@ export default function SpeechToTextPage() {
     const transcriptions = keys.map((key) => {
       const dataStr = localStorage.getItem(key)
       try {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const data = dataStr ? JSON.parse(dataStr) : {}
         return {
           id: key.replace("mlx-audio-transcription-", ""),
@@ -44,7 +44,7 @@ export default function SpeechToTextPage() {
           name: data.fileName || "Unknown file",
           status: "completed" as const
         }
-      } catch (error) {
+      } catch {
         return {
           id: key.replace("mlx-audio-transcription-", ""),
           data: {},
@@ -63,7 +63,7 @@ export default function SpeechToTextPage() {
         status: t.status
       }))
     ])
-    setStoredTranscriptions(transcriptions)
+    // setStoredTranscriptions(transcriptions)
   }
 
   useEffect(() => {
@@ -78,7 +78,7 @@ export default function SpeechToTextPage() {
     formData.append("response_format", "verbose_json")
     formData.append("temperature", "0")
 
-    let fileName = file.name
+    const fileName = file.name
 
     const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost';
     const API_PORT = process.env.NEXT_PUBLIC_API_PORT || '8000';
@@ -98,7 +98,7 @@ export default function SpeechToTextPage() {
           f.id === id ? { ...f, status: "completed", result: data.text } : f
         )
       )
-    } catch (err) {
+    } catch {
       setFiles((prev) =>
         prev.map((f) => (f.id === id ? { ...f, status: "failed" } : f))
       )

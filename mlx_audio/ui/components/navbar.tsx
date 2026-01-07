@@ -7,7 +7,7 @@ interface NavbarProps {
   activeTab?: "audio" | "chat" | "video"
 }
 
-export function Navbar({ activeTab = "audio" }: NavbarProps) {
+export function Navbar({}: NavbarProps) {
   return (
     <header className="flex items-center justify-between border-b border-gray-200 dark:border-gray-700 px-4 py-2">
       <div className="flex items-center space-x-6">

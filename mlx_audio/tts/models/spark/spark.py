@@ -243,6 +243,10 @@ class Model(nn.Module):
         if ref_audio is not None:  # voice cloning
             gender = None
 
+        # Clean text for mixed language support
+        from mlx_audio.tts.text_cleaner import TextCleaner
+        text = TextCleaner.clean(text)
+
         text_splits = text.split(split_pattern)
 
         for text_split in text_splits:

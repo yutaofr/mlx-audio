@@ -130,6 +130,7 @@ export default function RealtimeTranscriptionPage() {
 
       // Create audio context (browser may not support custom sample rates)
       // We'll handle resampling in the processor
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)()
       audioContextRef.current = audioContext
       console.log("Audio context created with sample rate:", audioContext.sampleRate)
@@ -234,6 +235,7 @@ export default function RealtimeTranscriptionPage() {
         setStatus("idle")
         setIsRecording(false)
       }
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (err: any) {
       console.error("Error starting recording:", err)
       setError(err.message || "Failed to start recording. Please check microphone permissions.")

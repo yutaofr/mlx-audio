@@ -60,9 +60,20 @@ export default function SpeechSynthesis() {
   const [activeTab, setActiveTab] = useState<"settings" | "history">("settings")
   const [baseModel, setBaseModel] = useState("Marvis-AI/marvis-tts-100m-v0.2")
   const [quantization, setQuantization] = useState("6bit")
-  const [language, setLanguage] = useState("English-detected")
+  const [language, setLanguage] = useState("en-us")
   const [liked, setLiked] = useState<boolean | null>(null)
   const [selectedVoice, setSelectedVoice] = useState("conversational_a")
+  const [refAudioPath, setRefAudioPath] = useState<string | null>(null)
+  const [refText, setRefText] = useState<string | null>(null)
+
+  const LANGUAGES = [
+    { name: "English (US)", code: "en-us", kokoro: "a", other: "en" },
+    { name: "English (UK)", code: "en-gb", kokoro: "b", other: "en" },
+    { name: "Mandarin Chinese", code: "zh", kokoro: "z", other: "zh" },
+    { name: "Japanese", code: "ja", kokoro: "j", other: "ja" },
+    { name: "French", code: "fr-fr", kokoro: "f", other: "fr" },
+    { name: "Spanish", code: "es", kokoro: "e", other: "es" },
+  ]
 
   const audioRef = useRef<HTMLAudioElement | null>(null)
 
@@ -122,7 +133,7 @@ export default function SpeechSynthesis() {
     if (isPlaying) {
       audioRef.current?.pause()
     } else {
-      audioRef.current?.play()
+      audioRef.current?.play().catch(e => console.error("Play error:", e))
     }
     setIsPlaying(!isPlaying)
   }
@@ -134,7 +145,6 @@ export default function SpeechSynthesis() {
     const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost';
     const API_PORT = process.env.NEXT_PUBLIC_API_PORT || '8000';
 
-    const voice = (model.includes("marvis") ? "conversational_a" : "af_heart");
 
     try {
       const response = await fetch(`${API_BASE_URL}:${API_PORT}/v1/audio/speech`, {
@@ -143,11 +153,15 @@ export default function SpeechSynthesis() {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          model: model, // Or the specific model identifier if different
+          model: model,
           input: text,
-          voice: voice,
+          voice: selectedVoice,
           speed: speed,
-          // pitch and other parameters can be added here if supported by the backend
+          lang_code: model.toLowerCase().includes("kokoro")
+            ? (LANGUAGES.find(l => l.code === language)?.kokoro || "a")
+            : (LANGUAGES.find(l => l.code === language)?.other || "en"),
+          ref_audio: selectedVoice === "custom" ? refAudioPath : undefined,
+          ref_text: selectedVoice === "custom" ? refText : undefined,
         }),
       })
 
@@ -163,7 +177,10 @@ export default function SpeechSynthesis() {
         setDuration(formatTime(Math.floor(audioRef.current?.duration || 0)))
         setCurrentTime("00:00")
         setIsPlaying(true)
-        audioRef.current?.play()
+        audioRef.current?.play().catch((e) => {
+          console.warn("Auto-play prevented:", e)
+          setIsPlaying(false)
+        })
       }
 
       audioRef.current.ontimeupdate = () => {
@@ -203,8 +220,15 @@ export default function SpeechSynthesis() {
     return `00:${seconds.toString().padStart(2, "0")}`
   }
 
-  const handleVoiceChange = (voice: string) => {
+  const handleVoiceChange = (voice: string, refData?: { path: string; text: string }) => {
     setSelectedVoice(voice)
+    if (refData) {
+      setRefAudioPath(refData.path)
+      setRefText(refData.text)
+    } else {
+      setRefAudioPath(null)
+      setRefText(null)
+    }
   }
 
   return (
@@ -232,10 +256,18 @@ export default function SpeechSynthesis() {
           <div className="mt-4 flex items-center justify-between">
             <div className="flex items-center space-x-2">
               <div className="relative">
-                <button className="flex items-center space-x-1 rounded-md border border-gray-200 dark:border-gray-700 px-2 py-1 text-xs hover:bg-gray-50 dark:hover:bg-gray-800">
-                  <span>{language}</span>
-                  <ChevronDown className="h-3 w-3" />
-                </button>
+                <select
+                  className="flex items-center space-x-1 rounded-md border border-gray-200 dark:border-gray-700 px-2 py-1 text-xs hover:bg-gray-50 dark:hover:bg-gray-800 bg-white dark:bg-gray-800 appearance-none pr-6"
+                  value={language}
+                  onChange={(e) => setLanguage(e.target.value)}
+                >
+                  {LANGUAGES.map((lang) => (
+                    <option key={lang.code} value={lang.code}>
+                      {lang.name}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="absolute right-1 top-1.5 h-3 w-3 pointer-events-none" />
               </div>
               <button
                 className="rounded-md border border-gray-200 dark:border-gray-700 p-1 hover:bg-gray-50 dark:hover:bg-gray-800"
@@ -303,6 +335,14 @@ export default function SpeechSynthesis() {
                     <ChevronDown className="absolute right-2 top-2 h-4 w-4 pointer-events-none" />
                   </div>
                 </div>
+              </div>
+
+              <div className="mb-6">
+                <VoiceSelection 
+                  onVoiceChange={handleVoiceChange}
+                  initialVoice={selectedVoice}
+                  currentLanguage={language}
+                />
               </div>
 
               {isMarvisModel(baseModel) && (

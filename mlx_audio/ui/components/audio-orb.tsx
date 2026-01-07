@@ -38,6 +38,7 @@ function OrbMesh({ isListening, isProcessing, audioUrl }: AudioOrbProps) {
       // Set up audio analyzer if we're in a browser environment
       if (typeof window !== "undefined") {
         try {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
           const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)()
           analyserRef.current = audioContext.createAnalyser()
           analyserRef.current.fftSize = 256
@@ -112,7 +113,7 @@ function OrbMesh({ isListening, isProcessing, audioUrl }: AudioOrbProps) {
       try {
         micStream = await navigator.mediaDevices.getUserMedia({ audio: true })
         const audioContext = analyserRef.current.context
-        sourceNode = audioContext.createMediaStreamSource(micStream)
+        sourceNode = (audioContext as AudioContext).createMediaStreamSource(micStream)
         sourceNode.connect(analyserRef.current)
       } catch (error) {
         console.error("Error accessing microphone:", error)
@@ -142,36 +143,10 @@ function OrbMesh({ isListening, isProcessing, audioUrl }: AudioOrbProps) {
     return sum / (endIndex - startIndex + 1)
   }
 
-  // Reset sphere to original state
-  const resetSphere = () => {
-    if (!sphereRef.current) return
 
-    const geometry = sphereRef.current.geometry as THREE.BufferGeometry
-    const positions = geometry.attributes.position
-
-    for (let i = 0; i < positions.count; i++) {
-      if (i >= originalVertices.current.length) continue
-
-      const originalVertex = originalVertices.current[i]
-      positions.setXYZ(i, originalVertex.x, originalVertex.y, originalVertex.z)
-    }
-
-    positions.needsUpdate = true
-    geometry.computeVertexNormals()
-
-    // Reset colors
-    const sphereMaterial = sphereRef.current.material as MeshPhongMaterial
-    sphereMaterial.color.set(0x0088ff)
-    sphereMaterial.emissive.set(0x222222)
-
-    if (glowRef.current) {
-      const glowMaterial = glowRef.current.material as MeshBasicMaterial
-      glowMaterial.color.set(0x0088ff)
-    }
-  }
 
   // Animation loop
-  useFrame((state, delta) => {
+  useFrame((state) => {
     if (!sphereRef.current || !glowRef.current || originalVertices.current.length === 0) return
 
     try {
